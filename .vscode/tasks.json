@@ -1,0 +1,27 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "install-deps",
+			"type": "shell",
+			"command": "sh scripts/build/install-deps.sh",
+			"problemMatcher": []
+		},
+		{
+			"label": "sync",
+			"type": "shell",
+			"command": "sh scripts/build/sync.sh",
+			"problemMatcher": []
+		},
+		// on opening the folder: the tools + packages first, syncing the assets takes asphalt from them
+		{
+			"label": "init",
+			"dependsOn": ["install-deps", "sync"],
+			"dependsOrder": "sequence",
+			"problemMatcher": [],
+			"runOptions": {
+				"runOn": "folderOpen"
+			}
+		},
+	]
+}

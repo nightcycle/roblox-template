@@ -1,0 +1,13 @@
+# what a release sets on the experience, beside the places it publishes. only read once deploy.yml has the ids of this
+# universe: the ones here + in bindings.json have to be the same
+# passes, products + badges go in sections of those names, each with its id in bindings.json. a setting that isn't named
+# here is left as it is on roblox
+state: datastore
+auth: key-only
+environments:
+  production:
+    universe: 0
+experience: {}
+places:
+  root:
+    file: ../../build/game/root.rbxl

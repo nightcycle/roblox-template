@@ -1,0 +1,11 @@
+{
+	"permissions": { "allow": ["mcp__r-interface"] },
+	"agentPushNotifEnabled": true,
+	"inputNeededNotifEnabled": true,
+	"hooks": {
+		"UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/scripts/agent/pr.py\" hook" }] }],
+		"Stop": [{ "hooks": [{ "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/scripts/agent/pr.py\" hook" }] }],
+		"StopFailure": [{ "hooks": [{ "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/scripts/agent/pr.py\" hook" }] }],
+		"Interrupt": [{ "hooks": [{ "type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/scripts/agent/pr.py\" hook" }] }]
+	}
+}

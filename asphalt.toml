@@ -1,0 +1,24 @@
+# who the assets are uploaded for: the "user" or the "group" the game belongs to. an animation only plays in a game of
+# whoever uploaded it. the id has to be filled in before the first upload, nothing else needs it
+[creator]
+type = "user"
+id = 0
+
+[codegen]
+output_name = "Asset"
+typescript = false
+style = "nested"
+strip_extension = true
+
+# a file under one of these folders is named for the code by its path: asset/image/ui/logo.png is Image.ui.logo
+[inputs.Image]
+path = "asset/image/**"
+output_path = "Generated"
+
+[inputs.Audio]
+path = "asset/audio/**"
+output_path = "Generated"
+
+[inputs.Animation]
+path = "asset/animation/**"
+output_path = "Generated"

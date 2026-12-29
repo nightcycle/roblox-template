@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "Roblox_Studio": {
+      "command": "cmd.exe",
+      "args": [
+        "/c",
+        "cd /d %LOCALAPPDATA%\\Roblox && .\\mcp.bat"
+      ]
+    },
+    "r-interface": {
+      "command": "node",
+      "args": [
+        "scripts/cloud/mcp.mjs"
+      ]
+    }
+  }
+}

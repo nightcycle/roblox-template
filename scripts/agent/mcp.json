@@ -1,0 +1,9 @@
+{
+	"mcpServers": {
+		"r-interface": {
+			"command": "node",
+			"args": ["scripts/cloud/mcp.mjs"],
+			"timeout": 600000
+		}
+	}
+}

@@ -1,0 +1,10 @@
+{
+  "ClassName": "Part",
+  "Properties": {
+    "Anchored": true,
+    "CFrame": { "CFrame": { "position": [0, -8, 0], "orientation": [[1, 0, 0], [0, 1, 0], [0, 0, 1]] } },
+    "Color": [0.36, 0.36, 0.36],
+    "Locked": true,
+    "Size": [512, 16, 512]
+  }
+}

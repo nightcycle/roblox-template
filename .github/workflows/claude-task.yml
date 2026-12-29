@@ -1,0 +1,132 @@
+name: claude task
+
+# has claude do a task on the branch it's started from: it plays the game in r-interface to see what it does, opens a
+# pull request into that branch, + goes on until the checks of it pass. the session shows up in the claude app (under
+# Code), to be watched + told things from a phone. with auto-merge the pull request is merged at the end, without it the
+# session stays open for 10 more minutes of feedback. start it from main: production is what's published (cd.yml), it
+# only takes releases.
+#
+# two secrets, neither of them has to do with the Claude app for GitHub:
+# - CLAUDE_LOGIN: a login of claude, `sh scripts/agent/login.sh` makes it. a token of `claude setup-token` can't do remote
+#   control. every use of a login replaces it, so the job saves the new one as the secret again
+# - AGENT_GITHUB_TOKEN: a fine-grained token for this repo alone that reads + writes contents, pull requests + secrets,
+#   + reads actions. the token a workflow has by itself won't do: what's pushed with that starts no checks
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: what to do
+        type: string
+        required: true
+      model:
+        description: the model that does it
+        type: choice
+        options: [opus, fable, sonnet, haiku]
+        default: opus
+      effort:
+        description: how much it thinks, default is what the model has by itself
+        type: choice
+        options: [default, low, medium, high, xhigh, max]
+        default: default
+      auto-merge:
+        description: merge the pull request once its checks passed
+        type: boolean
+        default: false
+
+run-name: "claude task: ${{ inputs.task }}"
+
+# they share one login, which only one can renew at a time
+concurrency:
+  group: claude-task
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  work:
+    # linux, for tmux + a graphics driver in software: the windows runners have nothing to draw the game with
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      # where scripts/cloud/tools.mjs looks for studio's files, + where the play server leaves its pictures
+      CLOUD_TOOLS_DIR: /home/runner/cloud-tools
+      R_INTERFACE_CAPTURES: ${{ github.workspace }}/.cache/captures
+      # asphalt puts the files of asset/ in there, for a build that isn't locked
+      ROBLOX_STUDIO_PATH: /home/runner/cloud-tools/studio
+      BRANCH: claude/task-${{ github.run_number }}${{ github.run_attempt > 1 && format('-{0}', github.run_attempt) || '' }}
+    steps:
+      - name: check the secrets
+        env:
+          CLAUDE_LOGIN: ${{ secrets.CLAUDE_LOGIN }}
+          GH_TOKEN: ${{ secrets.AGENT_GITHUB_TOKEN }}
+        run: |
+          if [ -z "$CLAUDE_LOGIN" ] || [ -z "$GH_TOKEN" ]; then
+            echo "::error::CLAUDE_LOGIN or AGENT_GITHUB_TOKEN isn't set, see the top of claude-task.yml"
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+        with:
+          # what's pushed later goes out with it too
+          token: ${{ secrets.AGENT_GITHUB_TOKEN }}
+          # the history is needed to merge the branch it started from, the old files in it aren't
+          fetch-depth: 0
+          filter: blob:none
+      - uses: CompeyDev/setup-rokit@v0.2.1
+        with:
+          cache: true
+      # scripts/cloud needs 22
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: cache studio's files
+        uses: actions/cache@v4
+        with:
+          path: ~/cloud-tools/studio
+          key: studio-content-${{ hashFiles('scripts/cloud/studio-content.py') }}
+      - name: get studio's files
+        run: python scripts/cloud/studio-content.py "$CLOUD_TOOLS_DIR/studio"
+      - name: install the graphics driver + tmux
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mesa-vulkan-drivers tmux
+      - name: install claude
+        run: |
+          curl -fsSL https://claude.ai/install.sh | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: install packages
+        run: sh scripts/build/install-deps.sh
+      # locked uploads nothing + needs no key: the ids of what's uploaded are in the lockfile
+      - name: generate code
+        run: |
+          sh scripts/build/code-gen.sh
+          UPLOAD_ASSETS=locked sh scripts/build/sync.sh
+      - name: work on the task
+        id: task
+        env:
+          CLAUDE_TASK: ${{ inputs.task }}
+          MODEL: ${{ inputs.model }}
+          EFFORT: ${{ inputs.effort }}
+          CLAUDE_LOGIN: ${{ secrets.CLAUDE_LOGIN }}
+          GH_TOKEN: ${{ secrets.AGENT_GITHUB_TOKEN }}
+        run: |
+          git config user.name "claude task"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python scripts/agent/run.py "$GITHUB_REF_NAME" "$BRANCH" --model "$MODEL" --effort "$EFFORT" \
+            ${{ inputs.auto-merge && '--auto-merge' || '' }}
+      - name: merge
+        if: inputs.auto-merge && steps.task.outputs.unchanged != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.AGENT_GITHUB_TOKEN }}
+        run: python scripts/agent/pr.py merge
+      # what claude saw of the game, + what it hadn't committed if it didn't get done
+      - name: keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: claude-task
+          path: |
+            .cache/captures
+            .cache/agent/unfinished.patch
+          include-hidden-files: true
+          if-no-files-found: ignore

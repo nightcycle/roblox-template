@@ -1,0 +1,113 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  release-check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: release regression checks
+        run: python -B -m unittest discover -s scripts/ci -p 'test_release.py' -v
+      - name: validate the proposed production release
+        if: github.event_name == 'pull_request' && github.base_ref == 'production'
+        env:
+          RELEASE_BASE: ${{ github.event.pull_request.base.sha }}
+          RELEASE_HEAD: ${{ github.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/cd/release.py check --base "$RELEASE_BASE" --head "$RELEASE_HEAD" --remote
+
+  lint:
+    # the tools of rokit.toml are only sure to come with a windows build
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      # the action below unpacks rokit with unzip, which the image of the runner stopped coming with
+      - name: provide unzip
+        run: command -v unzip >/dev/null 2>&1 || echo "$GITHUB_WORKSPACE/scripts/ci/bin" >> "$GITHUB_PATH"
+      - uses: CompeyDev/setup-rokit@v0.2.1
+      - name: lint
+        run: sh scripts/ci/lint.sh
+      - name: release pipeline regression checks
+        run: lune run scripts/ci/rollout.spec.lune.luau
+
+  type-check:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      # the action below unpacks rokit with unzip, which the image of the runner stopped coming with
+      - name: provide unzip
+        run: command -v unzip >/dev/null 2>&1 || echo "$GITHUB_WORKSPACE/scripts/ci/bin" >> "$GITHUB_PATH"
+      - uses: CompeyDev/setup-rokit@v0.2.1
+      - name: install packages
+        run: wally install
+      - name: generate code
+        run: sh scripts/build/code-gen.sh
+      # the types only need the asset modules to be there. this writes them with the ids of the lock, which takes no key
+      - name: generate asset code
+        run: asphalt sync debug
+      # a link that wally writes has none of the types of its package
+      - name: export package types
+        run: |
+          lune run scripts/build/config.lune.luau
+          sh scripts/sourcemap.sh
+          wally-package-types "Packages" --sourcemap sourcemap.json
+          wally-package-types "DevPackages" --sourcemap sourcemap.json
+      - name: type check
+        run: sh scripts/ci/analyze.sh
+
+  # every place of deploy.yml, built the way cd builds it + read through before any of it could go out
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      # the action below unpacks rokit with unzip, which the image of the runner stopped coming with
+      - name: provide unzip
+        run: command -v unzip >/dev/null 2>&1 || echo "$GITHUB_WORKSPACE/scripts/ci/bin" >> "$GITHUB_PATH"
+      - uses: CompeyDev/setup-rokit@v0.2.1
+      - name: install packages
+        run: wally install
+      - name: generate code
+        run: sh scripts/build/code-gen.sh
+      - name: resolve assets
+        run: UPLOAD_ASSETS=locked sh scripts/build/sync.sh
+      # one module per input of asphalt.toml that has a file. a place builds without them all the same, then fails at the
+      # first require
+      - name: check asset code
+        run: |
+          for name in Animation Audio Image; do
+            folder="asset/$(echo "$name" | tr '[:upper:]' '[:lower:]')"
+            if [ -n "$(find "$folder" -type f ! -name .gitkeep)" ] && [ ! -f "Generated/$name.luau" ]; then
+              echo "Generated/$name.luau wasn't written by the asset sync"
+              exit 1
+            fi
+          done
+      - name: build
+        env:
+          DRY_RUN: "true"
+        run: lune run scripts/cd/publish.lune.luau
+      - name: check places
+        run: |
+          status=0
+          for place in build/*/*.rbxl; do
+            lune run scripts/ci/check-place.lune.luau "$place" || status=1
+          done
+          exit $status
