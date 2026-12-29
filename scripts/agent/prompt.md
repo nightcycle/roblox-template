@@ -39,7 +39,7 @@ do, or one you have a question about: say so + stop, + the user gets to answer.
 4. Add or change a spec (`<Name>.spec.luau` in the folder of what it tests) when the behaviour can be tested there.
 5. Run what "Checking your work" of README.md lists for what you changed: `stylua --check src scripts`,
    `sh scripts/ci/lint.sh`, `sh scripts/ci/analyze.sh` + `node scripts/cloud/test.mjs`. The checks of the pull request
-   don't run the specs, so nobody finds a broken one after you. Commit, push + open the pull request.
+   run the same. Commit, push + open the pull request.
 6. `python scripts/agent/pr.py wait` waits for the checks + prints the log of one that failed. Fix it, push + wait again. It
    gives up after 9 minutes: then run it again.
 

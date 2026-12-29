@@ -8,7 +8,8 @@ type Remote = RemoteType.Remote
 -- Constants
 local FOLDER_NAME = "Remotes"
 -- every remote of the game, by its name. the server makes them as it starts + the network service of each side is how
--- they're used. one is written with RemoteConstructor (Shared/Constructor/Remote) + cast to what it carries:
+-- they're used. one is written with RemoteConstructor (Shared/Constructor/Remote) + the checks of Type
+-- (Shared/Util/Package/Type), + cast to what it carries:
 --   GetCoins = RemoteConstructor.newClientFunction("GetCoins", Type.none, Type.number, RemoteConstructor.REQUEST_LIMIT) :: RemoteType.ClientFunction<number, nil>,
 --   SetReady = RemoteConstructor.newClientEvent("SetReady", Type.boolean, RemoteConstructor.INPUT_LIMIT) :: RemoteType.ClientEvent<boolean>,
 --   CoinsChanged = RemoteConstructor.newServerEvent("CoinsChanged", Type.number) :: RemoteType.ServerEvent<number>,

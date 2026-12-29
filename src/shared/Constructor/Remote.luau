@@ -1,8 +1,8 @@
 --!strict
 -- Services
 -- Packages
-local Type = require("@game/ReplicatedStorage/Packages/Type")
 -- Modules
+local Type = require("@game/ReplicatedStorage/Shared/Util/Package/Type")
 -- Types
 local RemoteType = require("@game/ReplicatedStorage/Shared/Type/Remote")
 type RateLimit = RemoteType.RateLimit

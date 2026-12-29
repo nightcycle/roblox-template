@@ -37,7 +37,7 @@ screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 screenGui.Parent = PlayerGui
 
 local root = ReactRoblox.createRoot(screenGui)
-root:render(e(App, {}))
+root:render(e(App, {}) :: any)
 
 script.Destroying:Connect(function()
 	root:unmount()

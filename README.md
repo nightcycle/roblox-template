@@ -106,6 +106,9 @@ Every module starts with `--!strict` and these section comments, in this order, 
   carries and a rate limit. The server never trusts a client.
 - **A story** sits in the folder of the component it shows (`App/App.story.luau`), **a spec** in the folder of what it
   tests (`Spec/Spec.spec.luau`).
+- **Types have to pass two solvers**: `analyze.sh` checks with the new one of Luau, the VS Code extension still uses the
+  old one. Cast where the new one loses track (`e(App, {}) :: any`), have a component return
+  `React.ReactElement<any, any>`, and require `Type` from `Shared/Util/Package`, which gives it types.
 - A module that only one other module requires becomes that module's child.
 
 ## Checking your work
@@ -120,8 +123,7 @@ Every module starts with `--!strict` and these section comments, in this order, 
 | Every place builds | `DRY_RUN=true lune run scripts/cd/publish.lune.luau`, then `lune run scripts/ci/check-place.lune.luau build/<place>.rbxl` | `nothing wrong` for each |
 | Release checks | `python -B -m unittest discover -s scripts/ci -p 'test_release.py'` | every check passes |
 
-CI runs the lint, the type check, the build of every place and the release checks on every push and pull request. It
-doesn't run the specs.
+CI runs all of it on every push and pull request, the specs without Studio.
 
 ## Publishing
 
@@ -147,6 +149,11 @@ A push to `production` publishes every place, then tags the
 commit and creates its GitHub release. It needs exactly one new `releases/vX.Y.Z.md`, which the
 [create-release skill](.agents/skills/create-release/SKILL.md) writes, and a **merge commit**: a squash or a rebase is
 rejected. From a terminal, only ever run the publish script with `DRY_RUN=true`.
+
+An asset that isn't on Roblox yet fails CI and a publish: neither uploads anything. Fill in `[creator]` of
+[asphalt.toml](asphalt.toml), save a key that may write assets as the secret `ASPHALT_API_KEY`, and start the
+[upload assets](.github/workflows/upload-assets.yml) workflow by hand on your branch. It uploads what's new and commits
+the ids.
 
 ## Tasks from a phone
 
@@ -188,7 +195,7 @@ Roblox.
 - Read this README and [AGENTS.md](AGENTS.md), then the code around your change, and write like that code.
 - To see a change running, follow [studio-check](.claude/skills/studio-check/SKILL.md), or
   [cloud-play](.claude/skills/cloud-play/SKILL.md) where there's no Studio.
-- Never publish or upload. Never read, print or commit `.env`.
+- Never publish or upload, nor start the `cd` or `upload assets` workflow. Never read, print or commit `.env`.
 - Say which checks you ran and which you didn't.
 
 ## License

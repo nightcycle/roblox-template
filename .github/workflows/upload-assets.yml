@@ -1,0 +1,31 @@
+name: upload assets
+
+# uploads the files of asset/ that aren't on roblox yet + commits the ids they got to the branch it's started on. it's
+# for when that wasn't done from a terminal (`UPLOAD_ASSETS=true sh scripts/build/sync.sh`): ci + cd build locked, so an
+# asset that isn't up fails them. only started by hand. the commit it pushes starts no other workflow, a push with a
+# workflow's own token never does
+on:
+  workflow_dispatch:
+
+# two at once would upload the same assets twice
+concurrency:
+  group: upload-assets
+  cancel-in-progress: false
+
+# the token of a workflow can only read by default, + this one pushes a commit
+permissions:
+  contents: write
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: CompeyDev/setup-rokit@v0.2.1
+      - name: upload assets
+        env:
+          # uploads with it, so it needs to be allowed to write assets for the creator of asphalt.toml
+          ASPHALT_API_KEY: ${{ secrets.ASPHALT_API_KEY }}
+        run: UPLOAD_ASSETS=true sh scripts/build/sync.sh
+      - name: commit the ids
+        run: sh scripts/cd/commit-uploads.sh

@@ -3,8 +3,8 @@
 -- Services
 -- Packages
 local ServiceLocker = require("@game/ReplicatedStorage/Packages/ServiceLocker")
-local Type = require("@game/ReplicatedStorage/Packages/Type")
 -- Modules
+local Type = require("@game/ReplicatedStorage/Shared/Util/Package/Type")
 -- Components
 -- Hooks
 -- Types

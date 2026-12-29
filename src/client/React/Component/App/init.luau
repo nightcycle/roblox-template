@@ -16,9 +16,9 @@ export type Properties = {}
 local e = React.createElement
 -- Class
 -- everything on the screen starts from here
-return function(_props: Properties): React.ReactNode
+return function(_props: Properties): React.ReactElement<any, any>
 	return e("Frame", {
 		BackgroundTransparency = 1,
 		Size = UDim2.fromScale(1, 1),
-	})
+	}) :: any
 end
