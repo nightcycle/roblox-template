@@ -1,8 +1,9 @@
 --!strict
--- prints what the pipeline builds one place of the deploy config with, as lines a shell takes in:
---   eval "$(UNIVERSE=game PLACE=root lune run scripts/build/env.lune.luau)"
--- from then on the build scripts of that terminal make the place the pipeline would. whatever another place of the
--- config is built with + this one isn't gets unset, so going from one to the next leaves nothing of the last behind
+-- prints what the pipeline builds one place of deploy.yml with, as lines a shell takes in:
+--   eval "$(PLACE=start lune run scripts/build/env.lune.luau)"
+-- from then on the build scripts of that terminal make the place the pipeline would, less the ids of the places: those
+-- are only known to rollout. whatever another place is built with + this one isn't gets unset, so going from one to the
+-- next leaves nothing of the last behind
 -- Services
 local process = require("@lune/process")
 -- Packages
@@ -11,6 +12,8 @@ local deploy = require("../modules/deploy")
 -- Types
 -- Constants
 local NAME_PATTERN = "^[%a_][%w_]*$"
+-- the place players land in
+local DEFAULT_PLACE = "start"
 -- Variables
 -- References
 -- Private Functions
@@ -38,24 +41,19 @@ local function quote(value: string): string
 end
 -- Class
 do
-	local config = deploy.readConfig(getEnv("DEPLOY_CONFIG") or deploy.DEFAULT_CONFIG_PATH)
-	local universeName = getEnv("UNIVERSE") or ""
-	local universe = config.universes[universeName]
+	local config = deploy.readDeploy()
+	local universeId = deploy.getUniverseId(deploy.readRollout())
+	local placeName = getEnv("PLACE") or DEFAULT_PLACE
 	assert(
-		universe,
-		`UNIVERSE must be one of {table.concat(getSortedKeys(config.universes), ", ")}, received "{universeName}"`
+		config.places[placeName],
+		`PLACE must be one of {table.concat(getSortedKeys(config.places), ", ")}, received "{placeName}"`
 	)
-	local placeName = getEnv("PLACE") or ""
-	local place = universe.places[placeName]
-	assert(place, `PLACE must be one of {table.concat(getSortedKeys(universe.places), ", ")}, received "{placeName}"`)
-	local env = deploy.getBuildEnv(universe, place)
+	local env = deploy.getBuildEnv(config, placeName, universeId, {})
 
 	local isLeftover: { [string]: boolean } = {}
-	for _, otherUniverse in config.universes do
-		for _, otherPlace in otherUniverse.places do
-			for name in deploy.getBuildEnv(otherUniverse, otherPlace) do
-				isLeftover[name] = env[name] == nil
-			end
+	for otherName in config.places do
+		for name in deploy.getBuildEnv(config, otherName, universeId, {}) do
+			isLeftover[name] = env[name] == nil
 		end
 	end
 

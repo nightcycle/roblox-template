@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/nightcycle/rollout/v0.11.1/schema/rollout.schema.json
+# what's on roblox, kept by rollout (https://github.com/nightcycle/rollout, a tool of rokit.toml): `rollout plan` shows
+# what differs between this file + roblox, `rollout apply` makes roblox match it. the cd pipeline builds the places +
+# applies it (scripts/cd/publish.lune.luau), deploy.yml says what each place is built with
+#
+# what's written here is kept: a value that's changed on roblox by hand is put back by the next publish, so change it
+# here. what isn't written is left as roblox has it. passes, products + badges can go in here too
+#
+# rollout can't make an experience: make it on roblox, put its universe id here, then run
+# `rollout import --env main --no-files` once so rollout knows which place is which (see Publishing in the README)
+environments:
+  # the game. 0 stands for one that isn't made yet: everything builds, a publish + every command of rollout refuse it
+  main:
+    universe: 0
+
+# which roblox id each label stands for is kept in a data store of the experience itself (named `rollout`), so a ci run
+# + a terminal share it with nothing to commit
+state: datastore
+
+# only the open cloud key (ROLLOUT_API_KEY) is used. a few settings of an experience only take the cookie of an account,
+# meshTextureApiAccess for one: those need `allow-cookie` here + ROBLOSECURITY in .env + in the publish step of cd.yml
+auth: key-only
+
+places:
+  # the place players land in. its name is the name of the experience
+  start:
+    # built by scripts/cd/publish.lune.luau, never committed
+    file: build/start.rbxl

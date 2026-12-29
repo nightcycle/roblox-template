@@ -3,12 +3,12 @@
 # (Generated/BUILD_CONFIG.luau, default.project.json, sourcemap.json) are never switched to another place or flag
 # while the owner's `rojo serve` + other agents read them. nothing is published, nothing in the repo is written.
 #
-# usage: sh build-place.sh <source> <snapshot dir> <out.rbxl> <universe> <place> [NAME=value ...]
+# usage: sh build-place.sh <source> <snapshot dir> <out.rbxl> <place> [NAME=value ...]
 #   <source>            a commit (HEAD, a hash, a branch): the tree of `git archive <source>`, nothing uncommitted
 #                       or WORK: a mirror of the working tree, uncommitted edits included
 #   <snapshot dir>      a scratch directory of your own OUTSIDE the repo, one per agent. a commit wipes + refills it,
 #                       WORK mirrors into it (a second call is fast)
-#   <universe> <place>  names from deploy.yml: `game root`
+#   <place>             a name from deploy.yml: `start`
 #   NAME=value          build variables on top of the place's own: TESTS_ENABLED=true, STORIES_ENABLED=false ..
 # afterwards the snapshot holds that place's project json (snap.project.json) + BUILD_CONFIG, so the type check can be
 # run inside it:
@@ -18,13 +18,12 @@ set -e
 SOURCE="$1"
 SNAP="$2"
 OUT="$3"
-UNIVERSE="$4"
-PLACE="$5"
+PLACE="$4"
 [ -n "$PLACE" ] || {
-	echo "usage: sh build-place.sh <commit | WORK> <snapshot dir> <out.rbxl> <universe> <place> [NAME=value ...]" >&2
+	echo "usage: sh build-place.sh <commit | WORK> <snapshot dir> <out.rbxl> <place> [NAME=value ...]" >&2
 	exit 2
 }
-shift 5
+shift 4
 : "${REPO:=$(cd "$(dirname "$0")" && git rev-parse --show-toplevel)}"
 case "$(cd "$(dirname "$SNAP")" 2>/dev/null && pwd -W 2>/dev/null || dirname "$SNAP")/" in
 "$(cd "$REPO" && pwd -W 2>/dev/null || echo "$REPO")"/*)
@@ -55,7 +54,7 @@ if [ "$SOURCE" = "WORK" ]; then
 	for DIR in src scripts lib asset Packages DevPackages Generated; do
 		mirror "$DIR"
 	done
-	for FILE in deploy.yml asphalt.toml pseudo-enum.toml rokit.toml selene.toml stylua.toml string-require.yml wally.toml wally.lock .luau-analyze.json .luaurc; do
+	for FILE in deploy.yml rollout.yml asphalt.toml pseudo-enum.toml rokit.toml selene.toml stylua.toml string-require.yml wally.toml wally.lock .luau-analyze.json .luaurc; do
 		[ -f "$REPO/$FILE" ] && cp "$REPO/$FILE" "$SNAP/$FILE"
 	done
 else
@@ -76,7 +75,7 @@ fi
 
 mkdir -p "$(dirname "$OUT")"
 cd "$SNAP"
-eval "$(UNIVERSE="$UNIVERSE" PLACE="$PLACE" lune run scripts/build/env.lune.luau)"
+eval "$(PLACE="$PLACE" lune run scripts/build/env.lune.luau)"
 for PAIR in "$@"; do
 	export "$PAIR"
 done

@@ -31,7 +31,7 @@ do, or one you have a question about: say so + stop, + the user gets to answer.
    moves as far as the tools move it, so a `wait` of a few seconds is needed for anything to load.
 
    ```sh
-   sh .claude/skills/studio-check/scripts/build-place.sh WORK "$RUNNER_TEMP/play/snap" "$RUNNER_TEMP/play/root.rbxl" game root
+   sh .claude/skills/studio-check/scripts/build-place.sh WORK "$RUNNER_TEMP/play/snap" "$RUNNER_TEMP/play/start.rbxl" start
    ```
 
 3. Change the code, build + open the place again, + look again. Do that until what you see + what the console says is right.

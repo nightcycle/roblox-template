@@ -21,9 +21,8 @@ Roblox places and creates the corresponding GitHub release/tag only after deploy
 
 ## Establish the candidate
 
-1. Read repository instructions, `README.md`, `deploy.yml`, `.github/workflows/{ci,cd}.yml`, and
-   `scripts/cd/release.py`. Use the actual publisher on main, whether rbxcloud or rollout; do not assume an unmerged
-   tooling PR is installed. Discover GitHub tools; authenticated `gh` is the fallback when no connector suffices.
+1. Read repository instructions, `README.md`, `deploy.yml`, `rollout.yml`, `.github/workflows/{ci,cd}.yml`, and
+   `scripts/cd/release.py`. `scripts/cd/publish.lune.luau` publishes with rollout. Discover GitHub tools; authenticated `gh` is the fallback when no connector suffices.
 2. Verify the remote and working state, then fetch `main`, `production`, and tags. Record their exact SHAs. Use an
    isolated worktree so building and generating files cannot disturb an active Rojo/Studio session.
    Verify that repository policy allows **Create a merge commit** for the eventual human merge. Squash/rebase merges
@@ -74,8 +73,7 @@ after the source line becomes the GitHub release notes. Keep previously publishe
 - Inspect required secret **names** from the current workflow and check their presence without reading values.
   Check documented API access and any available read-only diagnostics. Missing secrets/scopes are release blockers.
   Secret presence and a build do not prove live credential permissions; report any unverified permissions clearly.
-- Run the current CI regression checks and a complete `DRY_RUN=true` build with inherited universe/place filters
-  cleared, then structure checks for every configured place. No asset uploads or real publisher calls.
+- Run the current CI regression checks and a complete `DRY_RUN=true` build, then structure checks for every configured place. No asset uploads or real publisher calls.
   Use the repository validation instructions for affected type/runtime requirements; reuse current-main evidence
   when it still applies, and rerun checks affected by candidate changes.
 - Review the candidate's merge into production in an isolated checkout. `release.py check --base <production SHA>

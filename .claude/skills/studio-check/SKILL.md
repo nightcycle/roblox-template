@@ -30,8 +30,8 @@ outside the repo (your session's scratchpad); `<SK>` is this folder, `.claude/sk
 
 ```sh
 # <source> is a commit (HEAD, a hash) or WORK (the working tree, uncommitted edits included)
-sh <SK>/scripts/build-place.sh WORK <W>/snap <W>/places/<you>-game-root.rbxl game root
-lune run scripts/ci/check-place.lune.luau <W>/places/<you>-game-root.rbxl   # has to end in "nothing wrong"
+sh <SK>/scripts/build-place.sh WORK <W>/snap <W>/places/<you>-start.rbxl start
+lune run scripts/ci/check-place.lune.luau <W>/places/<you>-start.rbxl   # has to end in "nothing wrong"
 ```
 
 - `Packages/`, `DevPackages/` and the generated modules come from the repo as they lie, so `sh scripts/build/init.sh`
@@ -45,7 +45,7 @@ lune run scripts/ci/check-place.lune.luau <W>/places/<you>-game-root.rbxl   # ha
 PowerShell (the scripts keep their state in the folder of the place unless `-State` says otherwise):
 
 ```powershell
-powershell -File <SK>/scripts/open.ps1 -Place <W>\places\<you>-game-root.rbxl      # prints  new: <pid>
+powershell -File <SK>/scripts/open.ps1 -Place <W>\places\<you>-start.rbxl      # prints  new: <pid>
 powershell -File <SK>/scripts/window.ps1 -Id <pid> -State <W>\places -Out <W>\captures\a.png
 powershell -File <SK>/scripts/close.ps1 -Id <pid> -State <W>\places
 ```

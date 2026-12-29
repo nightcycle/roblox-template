@@ -1,31 +1,19 @@
-# what the cd pipeline publishes + where to. a universe is one experience on roblox, each of its places is this code
-# built with its own switches. another place is another entry under `places`, another game another under `universes`
-#
-# every run builds all of it before publishing any of it. a universe or a place that has no id on roblox yet is
-# written with an id of 0: it's built with the rest so it can't rot, then skipped
-#
-# the ids aren't secrets. the open cloud key that publishes a universe is: `api_key_env` names the env variable it's
-# read from, which is a secret of the workflow (and a line of .env to publish from a terminal)
+# what the places the cd pipeline publishes are built with. rollout.yml says what's on roblox + names the file each
+# place is published from, this file says how that file is made. a place goes by the same name in both: another place is
+# another entry under `places` of each
 #
 # `env` is what the build scripts are run with, the same variables they take from a terminal (MAP, PROJECT_NAME, any
-# flag of the build config). a place adds its own to those of its universe. on top of that every build is handed
-# UNIVERSE_ID, PLACE_ID + the id of each place of its universe as <NAME>_PLACE_ID, so one place can send players to
-# another without any of them being written down twice. a terminal gets all of it for one place from
-# scripts/build/env.lune.luau
+# switch of the build config). a place adds its own to the shared ones. on top of that every build is handed
+# UNIVERSE_ID, + a build that's published PLACE_ID + the id of each place as <NAME>_PLACE_ID, so one place can send
+# players to another without any id being written down: rollout knows them (`rollout outputs`). a terminal gets the
+# variables of one place from scripts/build/env.lune.luau
 #
 # what's built here goes without the stories + the specs of the code, nobody opens one in a place that's live. a place
 # that wants them all the same has STORIES_ENABLED: true in its `env`
-#
-# a universe that has its ids needs the same ones in rollout/<universe>/rollout.yml + rollout/<universe>/bindings.json
-universes:
-  game:
-    universe_id: 0
-    api_key_env: PUBLISH_ROBLOX_API_KEY
-    env:
-      PROJECT_NAME: roblox-template
-      MAP: baseplate
-    places:
-      # the place players land in
-      root:
-        place_id: 0
-        version_type: published # "saved" uploads a version without putting it live
+env:
+  PROJECT_NAME: roblox-template
+  MAP: baseplate
+places:
+  # the place players land in
+  start:
+    env: {}

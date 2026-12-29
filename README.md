@@ -117,26 +117,33 @@ Every module starts with `--!strict` and these section comments, in this order, 
 | Types | `sh scripts/ci/analyze.sh` | no errors. The first run downloads Roblox's type definitions. |
 | Specs | `TESTS_ENABLED=true sh scripts/build/init.sh`, then open `project.rbxl` and press Play | the Output shows `[test] N passed, 0 failed` |
 | Specs without Studio | `node scripts/cloud/test.mjs` (needs Node 22) | it prints `ok` for every place |
-| Every place builds | `DRY_RUN=true lune run scripts/cd/publish.lune.luau`, then `lune run scripts/ci/check-place.lune.luau build/<universe>/<place>.rbxl` | `nothing wrong` for each |
-| Release pipeline | `lune run scripts/ci/rollout.spec.lune.luau` and `python -B -m unittest discover -s scripts/ci -p 'test_release.py'` | every check passes |
+| Every place builds | `DRY_RUN=true lune run scripts/cd/publish.lune.luau`, then `lune run scripts/ci/check-place.lune.luau build/<place>.rbxl` | `nothing wrong` for each |
+| Release checks | `python -B -m unittest discover -s scripts/ci -p 'test_release.py'` | every check passes |
 
 CI runs the lint, the type check, the build of every place and the release checks on every push and pull request. It
 doesn't run the specs.
 
 ## Publishing
 
-[deploy.yml](deploy.yml) lists the places that are published and how each is built. Until a place has an id there, it's
-built and skipped, so nothing is published from a fresh copy.
+Places are published with [rollout](https://github.com/nightcycle/rollout). [rollout.yml](rollout.yml) says what's on
+Roblox: the experience, its settings, and the file each place is published from. [deploy.yml](deploy.yml) says what each
+of those files is built with. No place id is written down: rollout keeps them in a data store of the experience.
 
-1. Put the ids of the experience and its places in `deploy.yml`, `rollout/<universe>/rollout.yml` and
-   `rollout/<universe>/bindings.json`. All three have to agree.
-2. Create an [Open Cloud key](https://create.roblox.com/docs/cloud/auth/api-keys) for the experience and save it as the
-   GitHub Actions secret `PUBLISH_ROBLOX_API_KEY`. It needs `universe-places:write`, `universe.place:read`,
-   `legacy-universe:manage`, and `read`, `create`, `update` and `delete` of `universe-datastores.objects` on the data
-   store `rollout`. Managing passes, products or badges takes their scopes as well.
-3. Create a branch `production` off `main`.
+Before the first publish:
 
-A push to `production` publishes every place through [rollout](https://github.com/nightcycle/rollout), then tags the
+1. Make the experience on Roblox, which rollout can't do, and put its universe id in `rollout.yml`.
+2. Create an [Open Cloud key](https://create.roblox.com/docs/cloud/auth/api-keys) for that experience, with the scopes
+   `rollout doctor --env main --offline` lists and `universe-datastores.control:create`, which lets the first run make
+   the data store. Save it as `ROLLOUT_API_KEY` in `.env` and in the GitHub Actions secrets.
+3. Tell rollout which place is which, once: `rollout import --env main --no-files`. It also writes the settings the
+   experience has into `rollout.yml`, without the comments of the file. Put those back from git and read what it added: a
+   publish keeps Roblox to it from then on. Leave out `active`, or a publish can close a game that was opened on Roblox.
+4. Create a branch `production` off `main`.
+
+`rollout plan --env main` shows what a publish would change and changes nothing. A publish fails if a place requires a
+module that isn't in it, or if the key wasn't allowed to do part of the work.
+
+A push to `production` publishes every place, then tags the
 commit and creates its GitHub release. It needs exactly one new `releases/vX.Y.Z.md`, which the
 [create-release skill](.agents/skills/create-release/SKILL.md) writes, and a **merge commit**: a squash or a rebase is
 rejected. From a terminal, only ever run the publish script with `DRY_RUN=true`.

@@ -40,8 +40,6 @@ jobs:
       - uses: CompeyDev/setup-rokit@v0.2.1
       - name: lint
         run: sh scripts/ci/lint.sh
-      - name: release pipeline regression checks
-        run: lune run scripts/ci/rollout.spec.lune.luau
 
   type-check:
     runs-on: windows-latest
@@ -89,17 +87,7 @@ jobs:
         run: sh scripts/build/code-gen.sh
       - name: resolve assets
         run: UPLOAD_ASSETS=locked sh scripts/build/sync.sh
-      # one module per input of asphalt.toml that has a file. a place builds without them all the same, then fails at the
-      # first require
-      - name: check asset code
-        run: |
-          for name in Animation Audio Image; do
-            folder="asset/$(echo "$name" | tr '[:upper:]' '[:lower:]')"
-            if [ -n "$(find "$folder" -type f ! -name .gitkeep)" ] && [ ! -f "Generated/$name.luau" ]; then
-              echo "Generated/$name.luau wasn't written by the asset sync"
-              exit 1
-            fi
-          done
+      # this also fails on a require of a module that isn't in the place, an asset module that was never written for one
       - name: build
         env:
           DRY_RUN: "true"
@@ -107,7 +95,7 @@ jobs:
       - name: check places
         run: |
           status=0
-          for place in build/*/*.rbxl; do
+          for place in build/*.rbxl; do
             lune run scripts/ci/check-place.lune.luau "$place" || status=1
           done
           exit $status

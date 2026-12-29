@@ -3,28 +3,21 @@ name: cd
 permissions:
   contents: read
 
-# builds + publishes the places of deploy.yml. every push to the production branch goes live in all of them. it can
-# be started by hand as well, for one place or to see that everything builds: from any other branch that's all it does
+# builds the places of deploy.yml + publishes them with rollout (rollout.yml). every push to the production branch goes
+# live. it can be started by hand as well, to publish that branch again or to see that everything builds: from any
+# other branch that's all it does
 on:
   push:
     branches:
       - production
   workflow_dispatch:
     inputs:
-      universe:
-        description: the universe of deploy.yml to publish, all of them when left empty
-        required: false
-        default: ""
-      place:
-        description: the place of it to publish, all of them when left empty
-        required: false
-        default: ""
       dry_run:
         description: build everything without publishing any of it
         type: boolean
         default: false
 
-# two runs at once would overwrite each other's places
+# rollout wants one job at a time, + two runs at once would overwrite each other's places
 concurrency:
   group: cd
   cancel-in-progress: false
@@ -62,22 +55,11 @@ jobs:
         run: UPLOAD_ASSETS=locked sh scripts/build/sync.sh
       - name: publish
         env:
-          UNIVERSE: ${{ inputs.universe }}
-          PLACE: ${{ inputs.place }}
           # nothing but the production branch publishes
           DRY_RUN: ${{ github.ref != 'refs/heads/production' || inputs.dry_run }}
-          # shared by every universe's `api_key_env` in deploy.yml
-          PUBLISH_ROBLOX_API_KEY: ${{ secrets.PUBLISH_ROBLOX_API_KEY }}
+          # the open cloud key rollout works with, `rollout doctor --env main` lists the scopes it needs
+          ROLLOUT_API_KEY: ${{ secrets.ROLLOUT_API_KEY }}
         run: lune run scripts/cd/publish.lune.luau
-      - name: retain rollout plans and reports
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: rollout-reports
-          path: |
-            build/rollout/**/*.json
-            build/rollout/**/*.log
-          if-no-files-found: ignore
 
   release:
     needs: publish

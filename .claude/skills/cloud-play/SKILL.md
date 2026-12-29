@@ -29,8 +29,8 @@ The network settings of the cloud environment have to allow these hosts. Only it
 
 ```sh
 node scripts/cloud/test.mjs                      # every place of deploy.yml
-node scripts/cloud/test.mjs game game/lobby      # some of them, a universe on its own is its root
-node scripts/cloud/test.mjs --source HEAD game   # a commit in place of the working tree
+node scripts/cloud/test.mjs start lobby          # some of them
+node scripts/cloud/test.mjs --source HEAD start  # a commit in place of the working tree
 ```
 
 It builds each place with `TESTS_ENABLED=true` in a copy outside the repo and boots it. It exits with 0 only when every
@@ -41,7 +41,7 @@ place ran at least one spec, none failed, and the server came up after them.
 Build a place into a scratch folder `<W>` outside the repo:
 
 ```sh
-sh .claude/skills/studio-check/scripts/build-place.sh WORK <W>/snap <W>/game-root.rbxl game root
+sh .claude/skills/studio-check/scripts/build-place.sh WORK <W>/snap <W>/start.rbxl start
 ```
 
 `.mcp.json` starts the server `r-interface`. Its tools have the names and arguments of Roblox Studio's MCP server

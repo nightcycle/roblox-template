@@ -43,7 +43,7 @@ end
 do
 	-- the server runs its specs before it starts, only a terminal ever asks it to
 	local isTested = getFlag("TESTS_ENABLED", false)
-	-- deploy.yml hands these over. the id of every other place of the universe comes with them as <NAME>_PLACE_ID, for a
+	-- deploy.yml hands these over. the id of every other place of the game comes with them as <NAME>_PLACE_ID, for a
 	-- game that teleports between its places
 	local universeId = getId("UNIVERSE_ID")
 	local placeId = getId("PLACE_ID")
