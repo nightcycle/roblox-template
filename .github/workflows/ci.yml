@@ -60,6 +60,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # r-interface doesn't start without one, a runner has no graphics card
+      - name: install a graphics driver in software
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mesa-vulkan-drivers
       - name: install packages + generate code
         run: sh scripts/build/install-deps.sh
       - name: resolve assets
